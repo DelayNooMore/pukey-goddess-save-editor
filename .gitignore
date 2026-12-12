@@ -1,0 +1,8 @@
+# Python
+__pycache__/
+*.pyc
+
+# Save files and backups must never end up in this repository
+*.sav
+*.sav.tmp
+backup/
