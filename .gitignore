@@ -2,6 +2,12 @@
 __pycache__/
 *.pyc
 
+# Build output of packaging/build.py
+dist/
+build/
+*.spec
+*.exe
+
 # Save files and backups must never end up in this repository
 *.sav
 *.sav.tmp

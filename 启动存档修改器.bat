@@ -1,5 +1,6 @@
 @echo off
 rem Starts the save editor without a console window.
+rem Copyright (c) 2026 DelayNooMore - SPDX-License-Identifier: CC-BY-NC-4.0
 cd /d "%~dp0"
 where pyw >nul 2>nul
 if not errorlevel 1 (

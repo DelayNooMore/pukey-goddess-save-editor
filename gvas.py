@@ -25,6 +25,9 @@ value:
   struct: native body of `size` bytes, or nested property tags up to "None"
 
 The header is kept verbatim; only the property tree is ever re-encoded.
+
+Copyright (c) 2026 DelayNooMore
+SPDX-License-Identifier: CC-BY-NC-4.0
 """
 
 import os

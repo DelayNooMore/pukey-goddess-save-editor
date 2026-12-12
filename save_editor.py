@@ -2,17 +2,25 @@
 
 Double-click 启动存档修改器.bat, or run:  python save_editor.py [path/to/GameData.sav]
 Self-test on a temporary copy of the real save:  python save_editor.py --selftest
+(exit code 0 = passed; a windowless build also shows the result in a dialog)
+
+Copyright (c) 2026 DelayNooMore
+SPDX-License-Identifier: CC-BY-NC-4.0
 """
 
 import ctypes
 import os
 import subprocess
 import sys
+import tempfile
 import tkinter as tk
 from tkinter import filedialog, messagebox, simpledialog
 from tkinter import ttk
 
 import gvas
+
+__version__ = "1.0.0"
+SELFTEST_LOG = os.path.join(tempfile.gettempdir(), "PUKEY_SaveEditor_selftest.log")
 
 GAME_EXE = "PUKEY_GODDESS_SHOT_TRICK-Win64-Shipping.exe"
 DEFAULT_DIR = os.path.join(os.environ.get("USERPROFILE", ""), "AppData", "LocalLow",
@@ -92,9 +100,11 @@ def ui_scale():
 def game_running():
     """True while the game itself is running (the bootstrap launcher does not count)."""
     try:
+        # CREATE_NO_WINDOW: a windowless build must not flash a console for tasklist.
         out = subprocess.run(["tasklist", "/FI", f"IMAGENAME eq {GAME_EXE}", "/NH"],
-                             capture_output=True, timeout=15).stdout
-    except (OSError, subprocess.SubprocessError):
+                             capture_output=True, timeout=15,
+                             creationflags=subprocess.CREATE_NO_WINDOW).stdout
+    except (OSError, AttributeError, subprocess.SubprocessError):
         return False
     return GAME_EXE.encode("ascii") in out
 
@@ -128,7 +138,7 @@ class EditorApp(tk.Tk):
     def __init__(self, path=None):
         super().__init__()
         self.scale = ui_scale()
-        self.title("酒鬼女神的酒诡 · 存档修改器")
+        self.title(f"酒鬼女神的酒诡 · 存档修改器 v{__version__}")
         self.geometry(f"{int(1040 * self.scale)}x{int(800 * self.scale)}")
         self.minsize(int(780 * self.scale), int(480 * self.scale))
         self.doc = None
@@ -605,37 +615,58 @@ def check_window(path, out):
         app.destroy()
 
 
-def selftest():
-    """Run all checks against a temporary copy; the real save is only ever read."""
-    import shutil
-    import tempfile
+def report_selftest(text, passed):
+    """Print to the console when there is one; a windowless exe shows a dialog and a log file."""
+    text = text[:1500]
+    with open(SELFTEST_LOG, "w", encoding="utf-8") as f:
+        f.write(text + "\n")
+    if sys.stdout is None:
+        (messagebox.showinfo if passed else messagebox.showerror)("存档修改器自测", text)
+    else:
+        print(text)
 
+
+def selftest():
+    """Run all checks against a temporary copy; the real save is only ever read.
+
+    Returns True when everything passed.
+    """
+    import shutil
+
+    global filedialog, messagebox, simpledialog
     source = os.path.join(DEFAULT_DIR, DEFAULT_FILE)
-    if not os.path.isfile(source):
-        raise SystemExit(f"self-test needs the real save at {source}")
-    with open(source, "rb") as f:
-        original = f.read()
     work = tempfile.mkdtemp(prefix="saveeditor_selftest_")
     path, out = os.path.join(work, "GameData.sav"), os.path.join(work, "out.sav")
-    shutil.copy2(source, path)
-    global filedialog, messagebox, simpledialog
+    real_box = messagebox
     messagebox = QuietBox()
     filedialog = simpledialog = NoDialog()
+    passed, text = False, ""
     try:
+        if not os.path.isfile(source):
+            raise RuntimeError(f"自测需要默认位置存在一份存档：\n{source}")
+        with open(source, "rb") as f:
+            original = f.read()
+        shutil.copy2(source, path)
         check_library(path, os.path.join(work, "backup"), original)
         check_window(path, out)
         assert not messagebox.problems, messagebox.problems
         with open(source, "rb") as f:
             assert f.read() == original, "the real save must never be touched by the self-test"
-        print("SELFTEST OK")
+        passed, text = True, "自测通过：已在存档副本上完成修改、保存和读回的全部检查，真实存档未被改动。"
+    except Exception:
+        import traceback
+        text = "自测失败：\n\n" + "".join(traceback.format_exception(*sys.exc_info()))
     finally:
         shutil.rmtree(work, ignore_errors=True)
+        messagebox = real_box
+    report_selftest(text, passed)
+    return passed
 
 
 if __name__ == "__main__":
     enable_high_dpi()
     if "--selftest" in sys.argv:
-        selftest()
+        sys.exit(0 if selftest() else 1)
     else:
         args = [a for a in sys.argv[1:] if not a.startswith("--")]
         if not args and os.path.isfile(os.path.join(DEFAULT_DIR, DEFAULT_FILE)):
