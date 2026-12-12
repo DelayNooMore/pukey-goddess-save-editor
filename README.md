@@ -53,7 +53,9 @@
 %USERPROFILE%\AppData\LocalLow\AllianceArts\PUKEY_GODDESS_SHOT_TRICK\GameData.sav
 ```
 
-把这个路径粘贴到资源管理器的地址栏即可跳转。同一目录下的 `SystemData.sav` 只记录语言等系统设置，一般不需要修改。
+把这个路径粘贴到资源管理器的地址栏即可跳转。程序启动时会自动打开这个位置的存档；如果你的游戏版本把存档放在了别处，点“打开…”手动选择 `GameData.sav`。
+
+同一目录下的 `SystemData.sav` 只记录语言等系统设置，一般不需要修改。
 
 ## 字段说明与实测结果
 
